@@ -1,0 +1,62 @@
+version: '3.8'
+
+services:
+  repo-1:
+    container_name: golang-app
+    image: repo-1:golang-v2-alpine
+    restart: on-failure
+    ports: 
+      - "127.0.0.1:8070:80"
+    environment:
+      - ENVIRONMENT=dev
+      - LOG_LEVEL=info
+      - GRPC_PORT=8070
+      - DB_URL=postgres://123123
+      - POD_IP=172.12.0.1
+    logging:
+      driver: loki
+      options: 
+        loki-url: "http://loki:3100/loki/api/v1/push"
+  
+  repo-2:
+    container_name: node-js-app
+    image: repo-2:node-js-v1
+    restart: on-failure
+    ports:
+      - "127.0.0.1:8080:80"
+    environment:
+      - ENVIRONMENT=dev
+      - LOG_LEVELi=debug
+      - GRPC_PORT=8080
+      - DB_URL=postgres://admin:supersecret@10.10.10.1:5432/exam-db
+      - POD_IP=10.10.10.10
+    logging:
+      driver: loki
+      options:
+        loki-url: "http://loki:3100/loki/api/v1/push"
+
+  repo-3:
+    container_name: python-app
+    image: flask-app:v1
+    restart: on-failure
+    ports:
+      - "127.0.0.1:8090:80"
+    environment:
+      - ENVIRONMENT=dev
+      - LOG_LEVEL=debug
+      - GRPC_PORT=8090
+      - DB_URL=postgres://admin:supersecret@10.10.10.1:5432/exam-db
+      - POD_IP=10.01.10.01
+    logging:
+      driver: loki
+      options:
+        loki-url: "http://loki:3100/loki/api/v1/push"
+
+  loki:
+    image: grafana/loki:latest
+    restart: on-failure
+    volumes:
+      - ./loki-config.yml:/etc/loki/config.yml
+    ports:
+      - "127.0.0.1:3100:3100"
+    command: "-config.file=/etc/loki/config.yml"    
